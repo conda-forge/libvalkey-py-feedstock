@@ -13,12 +13,15 @@ source:
   sha256: "7f0ffb6dfa9c01cde7f398d8bab93d2566597cbad17f4068d019bb5cf335bd47"
 
 build:
-  number: 0
+  number: 1
+  skip: is_abi3 and not is_python_min
   script:
     env:
       PIP_USE_PEP517: "1"
     content:
       - python -m pip install --no-build-isolation .
+  python:
+    version_independent: ${{ is_abi3 }}
 
 requirements:
   build:
@@ -31,6 +34,9 @@ requirements:
 
   host:
     - python
+    - if: is_abi3
+      then:
+        - python-abi3
     - setuptools
     - pip
 
@@ -41,6 +47,19 @@ tests:
   - python:
       imports:
         - libvalkey
+      python_version:
+        - if: is_abi3
+          then: ${{ python_min }}.*
+        - "*"
+  - if: is_abi3
+    then:
+      requirements:
+        run:
+          - abi3audit
+      script:
+        - if: unix
+          then: abi3audit $SP_DIR/libvalkey/libvalkey.abi3.so -s -v --assume-minimum-abi3 ${{ python_min }}
+          else: abi3audit %SP_DIR%/libvalkey/libvalkey.pyd -s -v --assume-minimum-abi3 ${{ python_min }}
 
 about:
   license: MIT
